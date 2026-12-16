@@ -44,20 +44,15 @@ More info: https://github.com/shreeve/git-enc
 
 ### PairSync
 
-A beautiful dual-pane file synchronization app for macOS with rsync and SSH support.
+Sync two folders on your Mac or connect to another Mac over SSH. Preview changes before copying and undo the last verified sync, even after restarting PairSync.
 
 ```bash
-brew install --cask pairsync
+brew install --cask shreeve/tap/pairsync
 ```
 
-**Features:**
-- Dual-pane file browser
-- Remote SSH/SFTP browsing
-- Selective file sync
-- Force (mirror) and Slurp (copy) modes
-- Light/Dark theme
+Requires macOS 27 or later on Apple silicon. Homebrew installs rsync as a dependency. The app and disk image are signed with Developer ID and notarized by Apple.
 
-More info: https://github.com/shreeve/pairsync
+[Using PairSync](https://github.com/shreeve/pairsync#choose-what-to-copy) · [Releases](https://github.com/shreeve/pairsync/releases/latest)
 
 ### Transfer
 

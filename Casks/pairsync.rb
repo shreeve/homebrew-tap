@@ -1,23 +1,19 @@
 cask "pairsync" do
-  version "0.6.1"
-  sha256 "a0f2fde3f9236aae0dd843034b3f6ee8ab2b770d4d6d7e42578c2467e46a6277"
+  version "0.8.1"
+  sha256 "6f2d1233fa9a958b55cf05a2e6fffc8ab77a060b4ee2d8ba7928ac9be51f88ad"
 
   url "https://github.com/shreeve/pairsync/releases/download/v#{version}/PairSync-#{version}.dmg"
   name "PairSync"
-  desc "Dual-pane file synchronization app with rsync and SSH support"
+  desc "Two-pane file sync with previews, undo and SSH support"
   homepage "https://github.com/shreeve/pairsync"
 
-  depends_on macos: ">= :sonoma"
+  depends_on arch: :arm64
+  depends_on formula: "rsync"
+  depends_on macos: :golden_gate
 
   app "PairSync.app"
 
-  # Remove quarantine attribute since app is not notarized
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-d", "com.apple.quarantine", "#{appdir}/PairSync.app"],
-                   sudo: false
-  end
-
+  # Keep recovery copies in Application Support, even on uninstall --zap.
   zap trash: [
     "~/Library/Preferences/com.pairsync.app.plist",
     "~/Library/Saved Application State/com.pairsync.app.savedState",
