@@ -68,6 +68,19 @@ The cask is `transfer-sftp` because Homebrew's own `transfer` is a different app
 
 More info: https://github.com/shreeve/transfer
 
+### Whisk
+
+Copy files and directories locally or over SSH. Whisk can send data over direct TLS on a Thunderbolt Bridge connection.
+
+```bash
+brew install --cask shreeve/tap/whisk
+whisk --help
+```
+
+Requires macOS 13 or later on Apple silicon. Homebrew links the command inside Whisk.app. Open **Whisk → Check for Updates…** to update both the app and the command through Sparkle.
+
+[Usage](https://github.com/shreeve/whisk#readme) · [Releases](https://github.com/shreeve/whisk/releases/latest)
+
 ### Lyte
 
 A low-latency remote desktop for a Linux host, speaking its own encrypted protocol. Signed with a Developer ID and notarized, and it updates itself.
