@@ -1,6 +1,6 @@
 cask "whisk" do
-  version "0.2.0"
-  sha256 "d03f5416e7239208b8ec862b19984aeb59a981b2230d3166c5f3fd54a7b364cd"
+  version "0.2.1"
+  sha256 "1f7c47e143931f2fde7b1a7e7432d0b8fee78696696327d785ca9c3f0a36a562"
 
   url "https://github.com/shreeve/whisk/releases/download/v#{version}/Whisk-#{version}.zip"
   name "Whisk"
