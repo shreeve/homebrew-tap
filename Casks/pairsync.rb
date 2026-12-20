@@ -1,6 +1,6 @@
 cask "pairsync" do
-  version "0.15.1"
-  sha256 "09f900d8ee08ff6df43d913e66b7d108386eea8824add86b68ed92cd6b81fe91"
+  version "0.15.2"
+  sha256 "ba8addcc6e8c69cd9dc839303482d20954c55c6e62ac85799ee7ae3e218a11c1"
 
   url "https://github.com/shreeve/pairsync/releases/download/v#{version}/PairSync-#{version}.dmg"
   name "PairSync"
