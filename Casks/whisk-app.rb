@@ -1,10 +1,10 @@
-cask "whisk" do
-  version "0.3.0"
-  sha256 "377c047690280c6f56e7072d4760a39e7855882015f2abe18eb57e7338692b61"
+cask "whisk-app" do
+  version "0.4.0"
+  sha256 "ae0a0bba8009a3c719e66f70c04b763f777ae5d1ce50b839695ef85d1639bee1"
 
   url "https://github.com/shreeve/whisk/releases/download/v#{version}/Whisk-#{version}.zip"
   name "Whisk"
-  desc "Fast file transfers over SSH and direct TLS"
+  desc "Copy and sync folders side by side, over SSH, or over Thunderbolt"
   homepage "https://github.com/shreeve/whisk"
 
   livecheck do
@@ -14,7 +14,7 @@ cask "whisk" do
 
   auto_updates true
   depends_on arch: :arm64
-  depends_on macos: :ventura
+  depends_on macos: :golden_gate
 
   app "Whisk.app"
   binary "#{appdir}/Whisk.app/Contents/MacOS/whisk"

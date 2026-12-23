@@ -70,14 +70,14 @@ More info: https://github.com/shreeve/transfer
 
 ### Whisk
 
-Copy files and directories locally or over SSH. Whisk can send data over direct TLS on a Thunderbolt Bridge connection.
+Copy and sync folders side by side, on your Mac, over SSH, or over a Thunderbolt cable. Installs the app and the `whisk` command together.
 
 ```bash
-brew install --cask shreeve/tap/whisk
+brew install --cask shreeve/tap/whisk-app
 whisk --help
 ```
 
-Requires macOS 13 or later on Apple silicon. Homebrew links the command inside Whisk.app. Open **Whisk → Check for Updates…** to update both the app and the command through Sparkle.
+Requires macOS 27 or later on Apple silicon. If you installed the earlier `whisk` cask, `brew upgrade` moves you to `whisk-app`. Both `brew upgrade` and **Whisk → Check for Updates…** update the app and the command.
 
 [Usage](https://github.com/shreeve/whisk#readme) · [Releases](https://github.com/shreeve/whisk/releases/latest)
 
