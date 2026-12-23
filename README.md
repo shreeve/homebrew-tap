@@ -42,20 +42,6 @@ More info: https://github.com/shreeve/git-enc
 
 ## Casks
 
-### PairSync
-
-Sync two folders on your Mac or connect to another Mac over SSH. Preview changes before copying and undo the last verified sync, even after restarting PairSync.
-
-```bash
-brew install --cask shreeve/tap/pairsync
-```
-
-Requires macOS 27 or later on Apple silicon. Homebrew installs rsync as a dependency. PairSync includes its own Whisk helper for optional Thunderbolt acceleration. The standalone Whisk app updates separately. The app and disk image are signed with Developer ID and notarized by Apple.
-
-To upgrade from 0.8.1 or earlier, quit PairSync and run `brew update && brew upgrade --cask --greedy-auto-updates shreeve/tap/pairsync`. Starting with 0.8.2, choose **PairSync → Check for Updates…** in the app.
-
-[Using PairSync](https://github.com/shreeve/pairsync#choose-what-to-copy) · [Releases](https://github.com/shreeve/pairsync/releases/latest)
-
 ### Transfer
 
 A native Mac app for browsing an SFTP server, riding the system's `ssh`. Signed with a Developer ID and notarized, and it updates itself.
