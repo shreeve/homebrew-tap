@@ -39,3 +39,7 @@ After changing `install.sh.in`, render it into each app: `release/release <app> 
 - **Update keys.** Import each app's private key once with Sparkle's `generate_keys --account <app> -f <file>`, and check it with `-p`. It must equal the app's `SUPublicEDKey`; the script checks.
 
 Keep every private key in a password manager, never in a repository. An installed app trusts only the key it shipped with. To change a key, keep the same Developer ID in that release: Sparkle allows one of the two to change at a time.
+
+## If Gatekeeper is not working
+
+`spctl --assess` answering `Too many open files` for every app means macOS's own security service has run out of open files. Restart the Mac, or only the service, which macOS starts again by itself: `sudo killall syspolicyd`.

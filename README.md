@@ -101,7 +101,7 @@ Screenshots for the Mac, in one motion: press F10, select an area or a window, m
 brew install --cask shreeve/tap/shotts
 ```
 
-Requires macOS 27 on Apple silicon.
+Installs the app and the `shotts` command. Requires macOS 14 or later on Apple silicon.
 
 More info: https://github.com/shreeve/shotts
 

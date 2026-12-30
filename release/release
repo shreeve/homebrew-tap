@@ -167,6 +167,9 @@ done
 grep -qF "\"$identity\"" <<<"$(security find-identity -v -p codesigning)" || fail "the keychain has no signing identity \"$identity\""
 xcrun notarytool history --keychain-profile "$profile" >/dev/null 2>&1 \
     || fail "notarytool cannot sign in with keychain profile \"$profile\"; see release/README.md"
+# Gatekeeper's service can run out of open files, and then it refuses every app on the Mac.
+assessment=$(spctl --assess --type execute /System/Applications/Calculator.app 2>&1) \
+    || fail "Gatekeeper is not working on this Mac (${assessment##*: }); see release/README.md"
 
 # The feed must be signed with the private half of the key the app trusts.
 bin=$(sparkle_bin)
@@ -258,7 +261,7 @@ notarize "$out/app.zip"
 rm "$out/app.zip"
 xcrun stapler staple -q "$app"
 assessment=$(spctl --assess --type execute -vv "$app" 2>&1) && grep -qx "source=Notarized Developer ID" <<<"$assessment" \
-    || fail "Gatekeeper does not accept the stapled app"
+    || fail "Gatekeeper does not accept the stapled app: $assessment"
 
 # The disk image holds the app and a link to Applications. Extended attributes stay behind: what
 # macOS attaches on this Mac would be unpacked as the user's.
@@ -273,7 +276,7 @@ codesign --sign "$identity" --timestamp "$dmg"
 notarize "$dmg"
 xcrun stapler staple -q "$dmg"
 assessment=$(spctl --assess --type open --context context:primary-signature -vv "$dmg" 2>&1) \
-    && grep -qx "source=Notarized Developer ID" <<<"$assessment" || fail "Gatekeeper does not accept $name.dmg"
+    && grep -qx "source=Notarized Developer ID" <<<"$assessment" || fail "Gatekeeper does not accept $name.dmg: $assessment"
 
 # Notes named like the archive are the update's notes; embedded, the feed carries them itself.
 [ -z "$section" ] || printf '%s\n' "$section" > "$out/feed/$name.md"
