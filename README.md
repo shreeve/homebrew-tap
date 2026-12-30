@@ -59,10 +59,10 @@ More info: https://github.com/shreeve/ripsaw
 The Mac dashboard for Ripsaw's shared CPU budget, on this Mac and over SSH. Signed with a Developer ID and notarized, and it updates itself.
 
 ```bash
-brew install --cask shreeve/tap/ripsaw-app
+brew install shreeve/tap/ripsaw shreeve/tap/ripsaw-app
 ```
 
-Installs the `ripsaw` command too. Requires macOS 14 or later.
+Installs the `ripsaw` command and the app. Name both, because Homebrew trusts each item of a tap separately. Requires macOS 14 or later.
 
 More info: https://github.com/shreeve/ripsaw
 
