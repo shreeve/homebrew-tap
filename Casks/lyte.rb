@@ -1,8 +1,8 @@
 cask "lyte" do
-  version "0.7.1"
-  sha256 "09ecf674191f5e331a6969339f0c28ceffc2d0babe2742ac9790f3fd2919fa77"
+  version "0.7.2"
+  sha256 "021707b96d0b5c8a94eaac87be065871cc3b00aab75720c0cd5c9414a0ed1ec1"
 
-  url "https://github.com/shreeve/lyte/releases/download/v#{version}/Lyte-#{version}.zip"
+  url "https://github.com/shreeve/lyte/releases/download/v#{version}/Lyte.dmg"
   name "Lyte"
   desc "Low-latency remote desktop for a Linux host"
   homepage "https://github.com/shreeve/lyte"
