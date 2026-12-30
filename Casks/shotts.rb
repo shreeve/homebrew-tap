@@ -1,8 +1,8 @@
 cask "shotts" do
-  version "0.11.1"
-  sha256 "4c4c987fe6224ae74a44e9a9d093381b77dc280e468c84c354f9032d6c977818"
+  version "0.12.0"
+  sha256 "865a3b8af6eb625845bff9f98c34577d6634313d1032e59431926faf0e9ea386"
 
-  url "https://github.com/shreeve/shotts/releases/download/v#{version}/Shotts-#{version}.zip"
+  url "https://github.com/shreeve/shotts/releases/download/v#{version}/Shotts.dmg"
   name "Shotts"
   desc "Screenshots and screen recordings: press a key, select, mark up, paste"
   homepage "https://github.com/shreeve/shotts"
