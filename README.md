@@ -42,7 +42,7 @@ More info: https://github.com/shreeve/git-enc
 
 ### ripsaw
 
-A shared CPU budget for builds, tests and AI coding agents: many sessions queue for one machine's CPUs instead of overloading it. macOS and Linux. Installs the `ripsaw` command, not the Mac app.
+A shared CPU budget for builds, tests and AI coding agents: many sessions queue for one machine's CPUs instead of overloading it. macOS and Linux. Installs the `ripsaw` command. The Mac app is the `ripsaw-app` cask below.
 
 ```bash
 brew install shreeve/tap/ripsaw
@@ -53,6 +53,18 @@ Update it with `brew upgrade ripsaw`.
 More info: https://github.com/shreeve/ripsaw
 
 ## Casks
+
+### Ripsaw
+
+The Mac dashboard for Ripsaw's shared CPU budget, on this Mac and over SSH. Signed with a Developer ID and notarized, and it updates itself.
+
+```bash
+brew install --cask shreeve/tap/ripsaw-app
+```
+
+Installs the `ripsaw` command too. Requires macOS 14 or later.
+
+More info: https://github.com/shreeve/ripsaw
 
 ### Transfer
 
