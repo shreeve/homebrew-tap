@@ -38,6 +38,11 @@ tildify() { case "$1" in "$HOME"/*) printf '~%s' "${1#"$HOME"}" ;; *) printf '%s
 # Replacing or removing an app while it runs can crash it or lose work.
 not_running() {
     ! pgrep -f "^$1/Contents/" >/dev/null 2>&1 || fail "$name is open; quit it and run this again. Nothing was changed"
+    #@helper
+    # Its helper runs as root, so only the name can be seen, not the path.
+    ! pgrep -x '@HELPER@' >/dev/null 2>&1 \
+        || fail "$name's helper is still running; it stops a few seconds after $name quits, so run this again then. Nothing was changed"
+    #@end
 }
 
 #@command

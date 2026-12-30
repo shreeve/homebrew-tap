@@ -35,10 +35,11 @@ config="$tap/release/apps/$app_id.sh"
 [[ "$app_id" =~ ^[a-z]+$ && -f "$config" ]] || fail "no app named $app_id; there are: $(cd "$tap/release/apps" && ls ./*.sh | sed 's|./||; s|\.sh$||' | tr '\n' ' ')"
 
 # Defaults that most apps share. A config may override any of them.
-tag_prefix=v changelog=CHANGELOG.md installer=install.sh subdir=. key="$app_id" command_path="" feed_key="" after=""
+tag_prefix=v changelog=CHANGELOG.md installer=install.sh subdir=. key="$app_id" command_path="" helper="" feed_key="" after=""
 stamp() { :; }           # write $version into the tree
 stamped=()               # the files and folders it writes, relative to the app's folder
-# command_path is the command-line tool inside the app, which the installer links. feed_key also
+# command_path is the command-line tool inside the app, which the installer links. helper names a
+# root process of the app's, which the installer waits out as it does the app. feed_key also
 # signs the feed itself, for an app whose earlier releases refuse a feed their old key did not sign.
 # shellcheck source=/dev/null
 source "$config"         # name repo checkout cask min_macos keep; build, public_key, sparkle_bin
@@ -49,10 +50,12 @@ cd "$root"
 render_installer() {
     local where="$repo/main/$installer"
     [ "$subdir" = . ] || where="$repo/main/$subdir/$installer"
-    # Lines between #@command and #@end are only for an app that has a command.
-    local command_lines='/^ *#@/d'
-    [ -n "$command_path" ] || command_lines='/^ *#@command/,/^ *#@end/d'
-    sed -e "$command_lines" -e "s|@COMMAND_PATH@|$command_path|g" -e "s|@COMMAND@|${command_path##*/}|g" \
+    # Lines between #@command and #@end are only for an app that has a command, and so on.
+    local without=()
+    [ -n "$command_path" ] || without+=(-e '/^ *#@command/,/^ *#@end/d')
+    [ -n "$helper" ] || without+=(-e '/^ *#@helper/,/^ *#@end/d')
+    sed ${without[@]+"${without[@]}"} -e '/^ *#@/d' -e "s|@HELPER@|$helper|g" \
+        -e "s|@COMMAND_PATH@|$command_path|g" -e "s|@COMMAND@|${command_path##*/}|g" \
         -e "s|@NAME@|$name|g" -e "s|@REPO@|$repo|g" -e "s|@WHERE@|$where|g" -e "s|@MIN@|$min_macos|g" \
         -e "s|@KEEP@|$keep|g" -e "s|@DMG@|$installer_dmg|g" "$tap/release/install.sh.in"
 }
