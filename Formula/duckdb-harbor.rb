@@ -13,18 +13,18 @@ class DuckdbHarbor < Formula
 
     on_arm do
       url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.2/harbor-v2.0.2-osx-arm64.tar.gz"
-      sha256 "03b43818fee622695f70140c1dfb0cf0ec5aae93b18f8499af2a45d03b00a753"
+      sha256 "c907ca29e5bdebf0ad3de0d04fb8697f6e0def7bd2c6fd8d745da4e9c1cc9c13"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.2/harbor-v2.0.2-linux-arm64.tar.gz"
-      sha256 "8dd53395cfbe92598f08f5383ccdf030814421c955f0c7aaccdabb5abdd3ef73"
+      sha256 "6e5e08010066c5cf13c205898a2db96187ae164b16922bb21491d2835063a32c"
     end
     on_intel do
       url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.2/harbor-v2.0.2-linux-amd64.tar.gz"
-      sha256 "be1794782735f4a8db87adb5798c9078bf6a93e873c14645f0d5953e44f2f50b"
+      sha256 "2ce8998179cee88425b2a74cbf8e4329f56ed76196d18ac6f373b5b4138b1b73"
     end
   end
 
