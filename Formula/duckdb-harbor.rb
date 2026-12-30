@@ -12,19 +12,19 @@ class DuckdbHarbor < Formula
     depends_on arch: :arm64
 
     on_arm do
-      url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.2/harbor-v2.0.2-osx-arm64.tar.gz"
-      sha256 "c907ca29e5bdebf0ad3de0d04fb8697f6e0def7bd2c6fd8d745da4e9c1cc9c13"
+      url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.3/harbor-v2.0.3-osx-arm64.tar.gz"
+      sha256 "04d56dbe1b9a5b378cc3a6bcb35627a2cc9dd0a1d74fcf6e1be8d15b4c832c65"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.2/harbor-v2.0.2-linux-arm64.tar.gz"
-      sha256 "6e5e08010066c5cf13c205898a2db96187ae164b16922bb21491d2835063a32c"
+      url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.3/harbor-v2.0.3-linux-arm64.tar.gz"
+      sha256 "6377605c2989a9fe2fdb5b4a77665df5930bee8c5e831fb4a385192fafc3778f"
     end
     on_intel do
-      url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.2/harbor-v2.0.2-linux-amd64.tar.gz"
-      sha256 "2ce8998179cee88425b2a74cbf8e4329f56ed76196d18ac6f373b5b4138b1b73"
+      url "https://github.com/shreeve/duckdb-harbor/releases/download/v2.0.3/harbor-v2.0.3-linux-amd64.tar.gz"
+      sha256 "8bd81dc9fd26f613dbb9b2cfff13e53e632e1b74929486a1fb4114e7c9b15a61"
     end
   end
 
