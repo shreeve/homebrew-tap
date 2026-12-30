@@ -8,6 +8,7 @@ One script releases every app, so they all install and update the same way:
 | Update | by itself with Sparkle, checking once a day; **Check for Updates…** checks now |
 | Command | an app that brings one has it linked by Homebrew, or into `~/.local/bin` by the installer |
 | Files in a release | `<App>.dmg`, signed, notarized and stapled, and `appcast.xml`, the update feed |
+| Newest version | `/releases/latest/download/<App>.dmg`; DuckTable shares its repository with Harbor, so its newest files are on the release `ducktable-updates` instead |
 | Update key | its own, in the login keychain under the app's name |
 
 | Piece | Does |

@@ -35,12 +35,14 @@ config="$tap/release/apps/$app_id.sh"
 [[ "$app_id" =~ ^[a-z]+$ && -f "$config" ]] || fail "no app named $app_id; there are: $(cd "$tap/release/apps" && ls ./*.sh | sed 's|./||; s|\.sh$||' | tr '\n' ' ')"
 
 # Defaults that most apps share. A config may override any of them.
-tag_prefix=v changelog=CHANGELOG.md installer=install.sh subdir=. key="$app_id" command_path="" helper="" feed_key="" after=""
+tag_prefix=v changelog=CHANGELOG.md installer=install.sh subdir=. key="$app_id" command_path="" helper="" feed_key="" feed_release="" after=""
 stamp() { :; }           # write $version into the tree
 stamped=()               # the files and folders it writes, relative to the app's folder
 # command_path is the command-line tool inside the app, which the installer links. helper names a
 # root process of the app's, which the installer waits out as it does the app. feed_key also
 # signs the feed itself, for an app whose earlier releases refuse a feed their old key did not sign.
+# feed_release is for an app that shares its repository, where /releases/latest is another
+# product's: a release that never changes name and holds the newest disk image and feed.
 # shellcheck source=/dev/null
 source "$config"         # name repo checkout cask min_macos keep; build, public_key, sparkle_bin
 root="$code/$checkout/$subdir"
@@ -59,7 +61,11 @@ render_installer() {
         -e "s|@NAME@|$name|g" -e "s|@REPO@|$repo|g" -e "s|@WHERE@|$where|g" -e "s|@MIN@|$min_macos|g" \
         -e "s|@KEEP@|$keep|g" -e "s|@DMG@|$installer_dmg|g" "$tap/release/install.sh.in"
 }
-installer_dmg="${installer_dmg:-https://github.com/$repo/releases/latest/download/$name.dmg}"
+newest="https://github.com/$repo/releases/latest/download" latest_flag=--latest
+if [ -n "$feed_release" ]; then
+    newest="https://github.com/$repo/releases/download/$feed_release" latest_flag=--latest=false
+fi
+installer_dmg="$newest/$name.dmg"
 if [ "${2:-}" = --installer ]; then render_installer; exit 0; fi
 
 version="${2:?$usage}"
@@ -212,7 +218,11 @@ undo() {
             ;;
         pushed)
             echo "error: $tag is pushed, but its release is still a draft; finish with:" >&2
-            echo "  gh release edit $tag --repo $repo --draft=false --latest --verify-tag && $again --cask" >&2
+            echo "  gh release edit $tag --repo $repo --draft=false $latest_flag --verify-tag${feed_release:+ && $refeed} && $again --cask" >&2
+            ;;
+        unfed)
+            echo "error: $tag is published, but not offered to installed copies yet; finish with:" >&2
+            echo "  $refeed && $again --cask" >&2
             ;;
         published) echo "error: $tag is published, but the cask is not updated; finish with: $again --cask" >&2 ;;
     esac
@@ -285,6 +295,7 @@ assessment=$(spctl --assess --type open --context context:primary-signature -vv 
 [ -z "$section" ] || printf '%s\n' "$section" > "$out/feed/$name.md"
 printf '%s\n' "$notes" > "$out/notes.md"
 feed="$out/feed/appcast.xml"
+refeed="gh release upload $feed_release $dmg $feed --repo $repo --clobber"
 "$bin/generate_appcast" --account "$key" --download-url-prefix "https://github.com/$repo/releases/download/$tag/" \
     --embed-release-notes --link "https://github.com/$repo" "$out/feed" >/dev/null
 # generate_appcast writes an unsigned feed when its key does not match, and Sparkle rejects that,
@@ -315,11 +326,25 @@ fi
 # A draft is invisible until published, so it can be deleted if anything below fails. The tag
 # arrives on GitHub with the push, and publishing uses it.
 stage=drafted
-gh release create "$tag" "$dmg" "$feed" --repo "$repo" --title "$name $version" --notes-file "$out/notes.md" --draft >/dev/null
+gh release create "$tag" "$dmg" "$feed" --repo "$repo" --title "$name $version" --notes-file "$out/notes.md" --draft "$latest_flag" >/dev/null
 git tag "$tag" "$commit"
 git push -q --atomic origin "$commit:refs/heads/main" "$tag"
 stage=pushed
-gh release edit "$tag" --repo "$repo" --draft=false --latest --verify-tag >/dev/null
+gh release edit "$tag" --repo "$repo" --draft=false "$latest_flag" --verify-tag >/dev/null
+if [ -n "$feed_release" ]; then
+    stage=unfed
+    # A prerelease and never the latest, so /releases/latest stays the other product's.
+    about=(--repo "$repo" --title "$name, newest version" --prerelease --latest=false
+        --notes "The newest $name.dmg and the feed installed copies read, at addresses that never change. The releases themselves are tagged ${tag_prefix}X.Y.Z.")
+    if gh release view "$feed_release" --repo "$repo" >/dev/null 2>&1; then
+        gh release edit "$feed_release" "${about[@]}" >/dev/null
+    else
+        gh release create "$feed_release" "${about[@]}" >/dev/null
+    fi
+    # The feed goes last. It names the versioned release's disk image, which is already up.
+    gh release upload "$feed_release" "$dmg" --repo "$repo" --clobber
+    gh release upload "$feed_release" "$feed" --repo "$repo" --clobber
+fi
 stage=published
 say "Published https://github.com/$repo/releases/tag/$tag"
 update_cask
