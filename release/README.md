@@ -7,7 +7,7 @@ One script releases every app, so they all install and update the same way:
 | Install | `curl -fsSL …/main/install.sh \| bash`, or `brew install --cask shreeve/tap/<cask>`, or open `<App>.dmg` |
 | Update | by itself with Sparkle, checking once a day; **Check for Updates…** checks now |
 | Command | an app that brings one has it linked by Homebrew, or into `~/.local/bin` by the installer |
-| Files in a release | `<App>.dmg`, signed, notarized and stapled, and `appcast.xml`, the update feed |
+| Files in a release | `<App>.dmg`, signed, notarized and stapled, and `appcast.xml`, the update feed. Ripsaw adds its command for Linux and Macs, as archives |
 | Newest version | `/releases/latest/download/<App>.dmg`; DuckTable shares its repository with Harbor, so its newest files are on the release `ducktable-updates` instead |
 | Update key | its own, in the login keychain under the app's name |
 
@@ -15,6 +15,7 @@ One script releases every app, so they all install and update the same way:
 | --- | --- |
 | `release/release` | Builds, signs, notarizes, publishes, and updates the cask |
 | `release/apps/<app>.sh` | What differs: names, the lowest macOS, how to build and where the version goes |
+| `release/verify.swift` | Checks an update's signature against the key the app trusts |
 | `release/install.sh.in` | The installer. Each app's repository holds a rendered copy, and a release refuses one that differs |
 
 ## Cutting a release
@@ -31,7 +32,9 @@ Commits on `main` that are not pushed yet go out with the tag. That way an `inst
 
 If a step fails, the app's repository is put back as it was. If the release is out and only the cask failed, run `release/release <app> X.Y.Z --cask`.
 
-After changing `install.sh.in`, render it into each app: `release/release <app> --installer > <app>/install.sh`.
+**Ripsaw is built by GitHub**, because its Linux and Intel builds need their own machines. The command and the checks are the same, in another order: the script pushes only the tag, waits about 20 minutes for GitHub to build, sign and notarize a draft release, checks the files, and then publishes, pushes `main`, and copies the cask and the formula the release carries into this tap. Nothing is public before that, so a failed run can be run again and goes on from where it was. `--dry-run` builds here instead, without the update feed.
+
+After changing `install.sh.in`, render it into each app: `release/release <app> --installer > <app>/install.sh`. Ripsaw's goes to `app/install.sh`; its own `install.sh` also serves Linux, and runs the shared one on a Mac.
 
 ## One-time setup on a Mac
 

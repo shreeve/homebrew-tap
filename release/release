@@ -36,6 +36,7 @@ config="$tap/release/apps/$app_id.sh"
 
 # Defaults that most apps share. A config may override any of them.
 tag_prefix=v changelog=CHANGELOG.md installer=install.sh subdir=. key="$app_id" command_path="" helper="" feed_key="" feed_release="" after=""
+address="" universal="" standalone="" running=Contents/ workflow="" homebrew=()
 stamp() { :; }           # write $version into the tree
 stamped=()               # the files and folders it writes, relative to the app's folder
 # command_path is the command-line tool inside the app, which the installer links. helper names a
@@ -43,20 +44,31 @@ stamped=()               # the files and folders it writes, relative to the app'
 # signs the feed itself, for an app whose earlier releases refuse a feed their old key did not sign.
 # feed_release is for an app that shares its repository, where /releases/latest is another
 # product's: a release that never changes name and holds the newest disk image and feed.
+# address is where people fetch the installer, when that is not $installer itself. universal is set
+# for an app that also runs on Intel Macs. standalone is text found in an earlier, separate copy of
+# the command, which the installer replaces with its link. running is the part of the app that must
+# not be running while it is replaced. workflow is for an app that GitHub builds: the workflow that a
+# pushed tag starts, which leaves a draft release. Its config has page (the release notes), trial (a
+# local build for --dry-run, which prints its folder) and homebrew (the tap's files, which the
+# release carries filled in) in place of build and sparkle_bin.
 # shellcheck source=/dev/null
 source "$config"         # name repo checkout cask min_macos keep; build, public_key, sparkle_bin
 root="$code/$checkout/$subdir"
 [ -d "$root" ] || fail "no checkout at $root"
 cd "$root"
 
+[ -n "$address" ] || address="$installer"
+[ "$subdir" = . ] || address="$subdir/$address"
 render_installer() {
-    local where="$repo/main/$installer"
-    [ "$subdir" = . ] || where="$repo/main/$subdir/$installer"
+    local where="$repo/main/$address" chip=", Apple silicon"
     # Lines between #@command and #@end are only for an app that has a command, and so on.
     local without=()
     [ -n "$command_path" ] || without+=(-e '/^ *#@command/,/^ *#@end/d')
     [ -n "$helper" ] || without+=(-e '/^ *#@helper/,/^ *#@end/d')
+    [ -n "$standalone" ] || without+=(-e '/^ *#@standalone/,/^ *#@\/standalone/d')
+    [ -z "$universal" ] || { chip=""; without+=(-e '/^ *#@silicon/,/^ *#@end/d'); }
     sed ${without[@]+"${without[@]}"} -e '/^ *#@/d' -e "s|@HELPER@|$helper|g" \
+        -e "s|@CHIP@|$chip|g" -e "s|@RUNNING@|$running|g" -e "s|@STANDALONE@|$standalone|g" \
         -e "s|@COMMAND_PATH@|$command_path|g" -e "s|@COMMAND@|${command_path##*/}|g" \
         -e "s|@NAME@|$name|g" -e "s|@REPO@|$repo|g" -e "s|@WHERE@|$where|g" -e "s|@MIN@|$min_macos|g" \
         -e "s|@KEEP@|$keep|g" -e "s|@DMG@|$installer_dmg|g" "$tap/release/install.sh.in"
@@ -76,35 +88,62 @@ tag="$tag_prefix$version"
 identity="${SIGN:-Developer ID Application: Steve Shreeve (SD6N7Z8P9P)}"
 profile="${NOTARY_PROFILE:-notary-tool}"
 again="release/release $app_id $version"
-raw="https://raw.githubusercontent.com/$repo/main/$installer"
-[ "$subdir" = . ] || raw="https://raw.githubusercontent.com/$repo/main/$subdir/$installer"
+raw="https://raw.githubusercontent.com/$repo/main/$address"
+
+# Change files in the tap, as one commit: update_tap <function> <file>...
+update_tap() (
+    local change="$1"
+    shift
+    cd "$tap"
+    [ "$(git branch --show-current)" = main ] || fail "the tap is not on main"
+    git diff --quiet HEAD -- "$@" || fail "$* has uncommitted changes"
+    git pull -q --ff-only origin main
+    "$change" "$@"
+    for file in "$@"; do ruby -c "$file" >/dev/null || fail "$file is not valid Ruby"; done
+    git diff --quiet HEAD -- "$@" || git commit -q -m "Update $cask to $version" -- "$@"
+    git push -q origin main
+)
+
+# The release carries the files of an app that GitHub builds, already filled in. All are checked
+# before any is copied, so a failure leaves the tap clean to try again.
+copy_homebrew() {
+    local file new
+    new=$(mktemp -d)
+    for file in "$@"; do
+        gh release download "$tag" --repo "$repo" --pattern "${file##*/}" --output "$new/${file##*/}" \
+            || fail "cannot download the release's ${file##*/}"
+        grep -qF "$version" "$new/${file##*/}" || fail "the release's ${file##*/} is not for $version"
+        ruby -c "$new/${file##*/}" >/dev/null || fail "the release's ${file##*/} is not valid Ruby"
+    done
+    for file in "$@"; do cp "$new/${file##*/}" "$file"; done
+    rm -rf "$new"
+}
 
 # Point the cask at the published file, by its checksum as downloaded.
 update_cask() {
+    if [ -n "$workflow" ]; then
+        update_tap copy_homebrew "${homebrew[@]}"
+        say "Homebrew: brew install --cask shreeve/tap/$cask gives $version"
+        return
+    fi
     local file="Casks/$cask.rb" tmp sha
     tmp=$(mktemp -d)
     curl -fsSL --retry 5 --retry-delay 2 -o "$tmp/app.dmg" "https://github.com/$repo/releases/download/$tag/$name.dmg" \
         || { rm -rf "$tmp"; fail "cannot download $name.dmg; is $tag published?"; }
     sha=$(shasum -a 256 "$tmp/app.dmg" | cut -d' ' -f1)
     rm -rf "$tmp"
-    (
-        cd "$tap"
-        [ "$(git branch --show-current)" = main ] || fail "the tap is not on main"
-        git diff --quiet HEAD -- "$file" || fail "$file has uncommitted changes"
-        git pull -q --ff-only origin main
-        sed -i '' -E "s|^  version \".*\"|  version \"$version\"|; s|^  sha256 \".*\"|  sha256 \"$sha\"|; s|/$name-#[{]version[}][.]zip\"|/$name.dmg\"|" "$file"
-        grep -qF "/$name.dmg\"" "$file" || fail "$file does not download $name.dmg"
-        ruby -c "$file" >/dev/null
-        git diff --quiet HEAD -- "$file" || git commit -q -m "Update $cask to $version" -- "$file"
-        git push -q origin main
-    )
+    point_cask() {
+        sed -i '' -E "s|^  version \".*\"|  version \"$version\"|; s|^  sha256 \".*\"|  sha256 \"$sha\"|; s|/$name-#[{]version[}][.]zip\"|/$name.dmg\"|" "$1"
+        grep -qF "/$name.dmg\"" "$1" || fail "$1 does not download $name.dmg"
+    }
+    update_tap point_cask "$file"
     say "Homebrew: brew install --cask shreeve/tap/$cask gives $version"
 }
 if [ "$mode" = --cask ]; then update_cask; exit 0; fi
 
 # The version's section of the changelog, from under its "## <version>" heading to the next one.
 section=$(awk -v v="$version" '
-    /^## / { if (on) exit; on = ($2 == v); next }
+    /^## / { if (on) exit; on = ($2 == v || $2 == "v" v); next }
     on { line[++n] = $0 }
     END {
         first = 1
@@ -123,6 +162,7 @@ or \`brew install --cask shreeve/tap/$cask\`, or open $name.dmg below and drag $
 Installed copies update themselves: choose Check for Updates… in $name."
 if [ "$mode" = --notes ]; then
     [ -n "$section" ] || fail "$changelog has no section for $version"
+    if [ -n "$workflow" ]; then page; exit 0; fi
     printf '%s\n' "$notes"
     exit 0
 fi
@@ -145,20 +185,30 @@ if [ "$mode" = publish ]; then
     # Commits not pushed yet are fine: they go out with the tag, so an install.sh or a website
     # that names the new files never appears before the files do.
     git merge-base --is-ancestor origin/main HEAD || fail "main is behind origin/main"
-    ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "$tag already exists"
-    ! git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null || fail "$tag already exists on origin"
     gh auth status >/dev/null 2>&1 || fail "gh is not signed in to GitHub"
-    ! gh release view "$tag" --repo "$repo" >/dev/null 2>&1 \
+    # A run that pushed the tag of an app GitHub builds can be run again, and goes on from there.
+    pushed=""
+    [ -z "$workflow" ] || pushed=$(git ls-remote --tags origin "refs/tags/$tag" | cut -f1)
+    if [ -n "$pushed" ]; then
+        git merge-base --is-ancestor "$pushed" HEAD || fail "$tag already exists on origin, on another branch"
+        [ "$(gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft 2>/dev/null)" != false ] \
+            || fail "$tag is already published; for the cask: $again --cask"
+    else
+        ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "$tag already exists"
+        ! git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null || fail "$tag already exists on origin"
+    fi
+    [ -n "$pushed" ] || ! gh release view "$tag" --repo "$repo" >/dev/null 2>&1 \
         || fail "a release for $tag already exists; if a failed run left a draft, delete it: gh release delete $tag --repo $repo"
     [ "$(gh repo view "$repo" --json visibility --jq .visibility)" = PUBLIC ] || fail "$repo is not public"
     [ "$(git -C "$tap" branch --show-current)" = main ] || fail "the tap is not on main"
-    git -C "$tap" diff --quiet HEAD -- "Casks/$cask.rb" || fail "Casks/$cask.rb has uncommitted changes"
+    git -C "$tap" diff --quiet HEAD -- "Casks/$cask.rb" ${homebrew[@]+"${homebrew[@]}"} || fail "Casks/$cask.rb has uncommitted changes"
 fi
 # Sparkle offers an update only when its CFBundleVersion is higher than the installed one's.
 latest=""
 for existing in $(git tag -l "${tag_prefix}[0-9]*"); do
     existing="${existing#"$tag_prefix"}"
     [[ "$existing" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+    if [ "$existing" = "$version" ] && [ -n "${pushed:-}" ]; then continue; fi
     if [ -z "$latest" ] || higher "$existing" "$latest"; then latest="$existing"; fi
 done
 problems=()
@@ -166,25 +216,130 @@ if [ -n "$latest" ] && ! higher "$version" "$latest"; then
     problems+=("$version is not higher than the latest release, $latest")
 fi
 [ -n "$section" ] || problems+=("$changelog has no \"## $version\" section for the release notes")
-! grep -qE "^## $version .*[Uu]nreleased" "$changelog" || problems+=("$changelog still calls $version unreleased; give it a date")
+! grep -qE "^## v?$version .*[Uu]nreleased" "$changelog" || problems+=("$changelog still calls $version unreleased; give it a date")
 [ "$(render_installer)" = "$(cat "$installer" 2>/dev/null)" ] \
     || problems+=("$installer is not the shared one; write it with: release/release $app_id --installer > $root/$installer")
 for problem in ${problems[@]+"${problems[@]}"}; do
     if [ "$mode" = publish ]; then fail "$problem"; else warn "$problem"; fi
 done
 
-grep -qF "\"$identity\"" <<<"$(security find-identity -v -p codesigning)" || fail "the keychain has no signing identity \"$identity\""
-xcrun notarytool history --keychain-profile "$profile" >/dev/null 2>&1 \
-    || fail "notarytool cannot sign in with keychain profile \"$profile\"; see release/README.md"
+# What every app's Info.plist says, with the update key it must trust in $expected.
+check_info() {
+    [ "$(plutil -extract CFBundleShortVersionString raw "$1")" = "$version" ] || fail "the bundle does not say $version"
+    [ "$(plutil -extract SUPublicEDKey raw "$1" 2>/dev/null)" = "$expected" ] || fail "the bundle trusts another update key"
+    [ "$(plutil -extract SUEnableAutomaticChecks raw "$1" 2>/dev/null)" = true ] || fail "the bundle does not check for updates by itself"
+    # Sparkle does not start with only some of these set, and with all of them a change of key strands
+    # every installed copy, so no app sets them.
+    ! grep -q '"SURequire' <<<"$(plutil -p "$1")" || fail "the bundle has an SURequire… setting, which no app uses"
+    [ "$(plutil -extract LSMinimumSystemVersion raw "$1")" = "$min_macos" ] || fail "the bundle's LSMinimumSystemVersion is not $min_macos"
+}
+check_app() {
+    local assessment
+    assessment=$(spctl --assess --type execute -vv "$1" 2>&1) && grep -qx "source=Notarized Developer ID" <<<"$assessment" \
+        || fail "Gatekeeper does not accept the stapled app: $assessment"
+}
+check_dmg() {
+    local assessment
+    assessment=$(spctl --assess --type open --context context:primary-signature -vv "$1" 2>&1) \
+        && grep -qx "source=Notarized Developer ID" <<<"$assessment" || fail "Gatekeeper does not accept $name.dmg: $assessment"
+}
+read_feed() { xmllint --nonet --xpath "string(/rss/channel/item/$1)" "$feed"; }
+expected=$(public_key)
+[ -n "$expected" ] || fail "$name has no SUPublicEDKey, so no copy could ever update"
 # Gatekeeper's service can run out of open files, and then it refuses every app on the Mac.
 assessment=$(spctl --assess --type execute /System/Applications/Calculator.app 2>&1) \
     || fail "Gatekeeper is not working on this Mac (${assessment##*: }); see release/README.md"
 
+# The files of a release that GitHub built, in $1: as strict as the checks on one built here.
+check_built() {
+    local dir="$1" mount signature
+    feed="$dir/appcast.xml"
+    check_dmg "$dir/$name.dmg"
+    mount=$(mktemp -d)
+    hdiutil attach -quiet -nobrowse -readonly -noautoopen -mountpoint "$mount" "$dir/$name.dmg" || fail "cannot open $name.dmg"
+    if ! (
+        check_info "$mount/$name.app/Contents/Info.plist"
+        check_app "$mount/$name.app"
+        [ -z "$command_path" ] || [ -x "$mount/$name.app/$command_path" ] || fail "the app has no $command_path"
+    ); then
+        hdiutil detach -quiet -force "$mount"
+        exit 1
+    fi
+    hdiutil detach -quiet -force "$mount"
+    # A trial build has no feed when this Mac does not hold the update key.
+    if [ "$mode" = --dry-run ] && [ ! -e "$feed" ]; then
+        warn "no appcast.xml: SPARKLE_ED_PRIVATE_KEY is not set, so only GitHub's build can make it"
+        return 0
+    fi
+    signature=$(read_feed "enclosure/@*[local-name()='edSignature']")
+    [ -n "$signature" ] || fail "the feed is unsigned"
+    xcrun swift "$tap/release/verify.swift" "$expected" "$signature" "$dir/$name.dmg" \
+        || fail "the feed's signature does not match $name.dmg and the app's key"
+    [ "$(read_feed "*[local-name()='shortVersionString']")" = "$version" ] || fail "the feed does not offer $version"
+    [ "$(read_feed "enclosure/@url")" = "https://github.com/$repo/releases/download/$tag/$name.dmg" ] \
+        || fail "the feed names another address"
+    [ -n "$(read_feed description)" ] || fail "the feed carries no release notes"
+}
+
+# GitHub builds this app. The tag goes out first and by itself: main has the new install.sh and
+# website, which must not appear before the files they name.
+if [ -n "$workflow" ]; then
+    if [ "$mode" = --dry-run ]; then
+        say "Building $name $version here, as a trial"
+        dir=$(trial)
+        check_built "$dir"
+        say "Trial build, nothing published: $dir"
+        exit 0
+    fi
+    out="$root/.release/$version"
+    git check-ignore -q "$out" || fail ".release is not ignored; add it to $checkout's .gitignore"
+    rm -rf "$out"
+    mkdir -p "$out"
+    commit="${pushed:-$(git rev-parse HEAD)}"
+    if [ -z "$pushed" ]; then
+        say "Pushing $tag, which GitHub builds"
+        git tag "$tag" "$commit"
+        git push -q origin "$tag" || { git tag -d "$tag" >/dev/null; fail "cannot push $tag"; }
+    fi
+    stuck="$tag is pushed and nothing is published. Finish with: $again
+  or, to change something first, take the tag back: gh release delete $tag --repo $repo --yes; git push origin :refs/tags/$tag; git tag -d $tag"
+    run=""
+    for _ in $(seq 30); do
+        run=$(gh run list --repo "$repo" --workflow "$workflow" --event push --branch "$tag" --commit "$commit" \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+        [ -z "$run" ] || break
+        sleep 4
+    done
+    [ -n "$run" ] || fail "GitHub started no $workflow run. $stuck"
+    say "Waiting for https://github.com/$repo/actions/runs/$run (about 20 minutes)"
+    gh run watch "$run" --repo "$repo" --exit-status --interval 30 >/dev/null \
+        || fail "GitHub's build failed; to try the same build again: gh run rerun $run --repo $repo --failed
+  $stuck"
+    say "Checking the files"
+    gh release download "$tag" --repo "$repo" --dir "$out" || fail "cannot download the draft release. $stuck"
+    (cd "$out" && shasum -a 256 --quiet -c ./*checksums.txt) || fail "a file does not match its checksum. $stuck"
+    (check_built "$out") || fail "$stuck"
+    # Publish, and then push main, which names the published files. Not a release that main cannot
+    # follow, so check that first. main may have the commit already.
+    git fetch -q origin main || fail "cannot reach GitHub. $stuck"
+    git merge-base --is-ancestor "$commit" origin/main || git merge-base --is-ancestor origin/main "$commit" \
+        || fail "main on GitHub has commits that $tag does not. Merge them, push main, and run this again. $stuck"
+    gh release edit "$tag" --repo "$repo" --draft=false "$latest_flag" --verify-tag >/dev/null || fail "$stuck"
+    say "Published https://github.com/$repo/releases/tag/$tag"
+    trap 'echo "error: $tag is published, but main or Homebrew is not updated; finish with: git -C $root push origin main && $again --cask" >&2' EXIT
+    git merge-base --is-ancestor "$commit" origin/main || git push -q origin "$commit:refs/heads/main"
+    update_cask
+    trap - EXIT
+    exit 0
+fi
+
+grep -qF "\"$identity\"" <<<"$(security find-identity -v -p codesigning)" || fail "the keychain has no signing identity \"$identity\""
+xcrun notarytool history --keychain-profile "$profile" >/dev/null 2>&1 \
+    || fail "notarytool cannot sign in with keychain profile \"$profile\"; see release/README.md"
+
 # The feed must be signed with the private half of the key the app trusts.
 bin=$(sparkle_bin)
 [ -x "$bin/generate_appcast" ] || fail "Sparkle's tools are missing at ${bin:-an unknown place}"
-expected=$(public_key)
-[ -n "$expected" ] || fail "$name has no SUPublicEDKey, so no copy could ever update"
 held=$("$bin/generate_keys" --account "$key" -p 2>/dev/null || true)
 [ -n "$held" ] || fail "the login keychain has no Sparkle key named \"$key\"; see release/README.md"
 [ "$held" = "$expected" ] || fail "the keychain's \"$key\" update key does not match $name's SUPublicEDKey"
@@ -260,21 +415,14 @@ fi
 app=$(build)
 info="$app/Contents/Info.plist"
 [ "$(basename "$app")" = "$name.app" ] || fail "the build made $app, not $name.app"
-[ "$(plutil -extract CFBundleShortVersionString raw "$info")" = "$version" ] || fail "the bundle does not say $version"
-[ "$(plutil -extract SUPublicEDKey raw "$info" 2>/dev/null)" = "$expected" ] || fail "the bundle trusts another update key"
-[ "$(plutil -extract SUEnableAutomaticChecks raw "$info" 2>/dev/null)" = true ] || fail "the bundle does not check for updates by itself"
-# Sparkle does not start with only some of these set, and with all of them a change of key strands
-# every installed copy, so no app sets them.
-! grep -q '"SURequire' <<<"$(plutil -p "$info")" || fail "the bundle has an SURequire… setting, which no app uses"
-[ "$(plutil -extract LSMinimumSystemVersion raw "$info")" = "$min_macos" ] || fail "the bundle's LSMinimumSystemVersion is not $min_macos"
+check_info "$info"
 
 say "Notarizing the app (usually a few minutes)"
 ditto -c -k --keepParent "$app" "$out/app.zip"
 notarize "$out/app.zip"
 rm "$out/app.zip"
 xcrun stapler staple -q "$app"
-assessment=$(spctl --assess --type execute -vv "$app" 2>&1) && grep -qx "source=Notarized Developer ID" <<<"$assessment" \
-    || fail "Gatekeeper does not accept the stapled app: $assessment"
+check_app "$app"
 
 # The disk image holds the app and a link to Applications. Extended attributes stay behind: what
 # macOS attaches on this Mac would be unpacked as the user's.
@@ -288,8 +436,7 @@ rm -rf "$out/image"
 codesign --sign "$identity" --timestamp "$dmg"
 notarize "$dmg"
 xcrun stapler staple -q "$dmg"
-assessment=$(spctl --assess --type open --context context:primary-signature -vv "$dmg" 2>&1) \
-    && grep -qx "source=Notarized Developer ID" <<<"$assessment" || fail "Gatekeeper does not accept $name.dmg: $assessment"
+check_dmg "$dmg"
 
 # Notes named like the archive are the update's notes; embedded, the feed carries them itself.
 [ -z "$section" ] || printf '%s\n' "$section" > "$out/feed/$name.md"
@@ -300,7 +447,6 @@ refeed="gh release upload $feed_release $dmg $feed --repo $repo --clobber"
     --embed-release-notes --link "https://github.com/$repo" "$out/feed" >/dev/null
 # generate_appcast writes an unsigned feed when its key does not match, and Sparkle rejects that,
 # so a silent mismatch would ship a dead update feed.
-read_feed() { xmllint --nonet --xpath "string(/rss/channel/item/$1)" "$feed"; }
 signature=$(read_feed "enclosure/@*[local-name()='edSignature']")
 [ -n "$signature" ] || fail "the feed is unsigned; the keychain key does not match SUPublicEDKey"
 "$bin/sign_update" --account "$key" --verify "$dmg" "$signature" || fail "the feed's signature does not match $name.dmg"

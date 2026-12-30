@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Install @NAME@ with one command (macOS @MIN@ or later, Apple silicon):
+# Install @NAME@ with one command (macOS @MIN@ or later@CHIP@):
 #
 #   curl -fsSL https://raw.githubusercontent.com/@WHERE@ | bash
 #
@@ -37,7 +37,7 @@ tildify() { case "$1" in "$HOME"/*) printf '~%s' "${1#"$HOME"}" ;; *) printf '%s
 
 # Replacing or removing an app while it runs can crash it or lose work.
 not_running() {
-    ! pgrep -f "^$1/Contents/" >/dev/null 2>&1 || fail "$name is open; quit it and run this again. Nothing was changed"
+    ! pgrep -f "^$1/@RUNNING@" >/dev/null 2>&1 || fail "$name is open; quit it and run this again. Nothing was changed"
     #@helper
     # Its helper runs as root, so only the name can be seen, not the path.
     ! pgrep -x '@HELPER@' >/dev/null 2>&1 \
@@ -59,6 +59,10 @@ link_command() {
             */"$name.app/@COMMAND_PATH@") ;;
             *) info "$(tildify "$link") links to something else and was left alone"; return 0 ;;
         esac
+    #@standalone
+    elif [ -f "$link" ] && grep -aFq '@STANDALONE@' "$link"; then
+        info "Replacing the separate $command command at $(tildify "$link")"
+    #@/standalone
     elif [ -e "$link" ]; then
         info "$(tildify "$link") is another file and was left alone"
         return 0
@@ -108,7 +112,9 @@ main() {
     esac
 
     [ "$(uname -s)" = Darwin ] || fail "$name is a Mac app"
+    #@silicon
     [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] || fail "$name needs a Mac with Apple silicon"
+    #@end
     local have
     have=$(sw_vers -productVersion)
     [ "$(printf '%s\n' '@MIN@' "$have" | sort -V | head -1)" = '@MIN@' ] || [ "$have.0" = '@MIN@' ] \
