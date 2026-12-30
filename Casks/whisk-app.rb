@@ -1,8 +1,8 @@
 cask "whisk-app" do
-  version "0.4.3"
-  sha256 "2a38a8728cc6343063111c452819c45e474bdf30adeb11acaf1bce1fdc889a79"
+  version "0.5.0"
+  sha256 "c6db7fde1ca9c5ff2324b56724cbaa2e4d1f8e50feece8eeaf23e1f9f368811a"
 
-  url "https://github.com/shreeve/whisk/releases/download/v#{version}/Whisk-#{version}.zip"
+  url "https://github.com/shreeve/whisk/releases/download/v#{version}/Whisk.dmg"
   name "Whisk"
   desc "Copy and sync folders side by side, over SSH, or over Thunderbolt"
   homepage "https://github.com/shreeve/whisk"
