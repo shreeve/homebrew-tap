@@ -1,8 +1,8 @@
 cask "ducktable" do
-  version "2.0.2"
-  sha256 "0ce861dce9f6d8df77d26b0f2a7a17a8c09119e9fb1c7288d366c0ea0ca5c082"
+  version "2.0.3"
+  sha256 "942ed880f1a78797db2c57736b694c0e9198fe8ba6a328e289264159b9a2cdb6"
 
-  url "https://github.com/shreeve/duckdb-harbor/releases/download/ducktable-v#{version}/DuckTable-#{version}.zip"
+  url "https://github.com/shreeve/duckdb-harbor/releases/download/ducktable-v#{version}/DuckTable.dmg"
   name "DuckTable"
   desc "Fast, minimal desktop client for DuckDB Harbor servers"
   homepage "https://github.com/shreeve/duckdb-harbor/tree/main/ducktable"
