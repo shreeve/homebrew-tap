@@ -10,23 +10,23 @@ class Ripsaw < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.13/ripsaw-v0.5.13-osx-arm64.tar.gz"
-      sha256 "0ba1e5b870d9458b8f5d245e99c69f61d25abaff8849b865fb0f47cc2dc55a05"
+      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.14/ripsaw-v0.5.14-osx-arm64.tar.gz"
+      sha256 "6a6a1ec5e0e8bdfe5e6489fcfc213992846755929f995a9f7468118dc777cd78"
     end
     on_intel do
-      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.13/ripsaw-v0.5.13-osx-amd64.tar.gz"
-      sha256 "81ad3f5c9b27aa9ea4295296f7c92de4fe01f414bdc94b1d603ee7b9e0b843d3"
+      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.14/ripsaw-v0.5.14-osx-amd64.tar.gz"
+      sha256 "c6bf5b3ebc89ea60ad750660b72bd9f40985b0a52cf44d63abaf0afcac90a846"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.13/ripsaw-v0.5.13-linux-arm64.tar.gz"
-      sha256 "bf48890b4f229616d89c10603a8b34b0fe49d27e90f1c9c8cd07f05faa5a88e7"
+      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.14/ripsaw-v0.5.14-linux-arm64.tar.gz"
+      sha256 "b81b9c30d8bdc96c5b1c95792ca9998164250393d18506402a22ea34194b60ad"
     end
     on_intel do
-      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.13/ripsaw-v0.5.13-linux-amd64.tar.gz"
-      sha256 "6567ca8d05c74f1539c5868b93fba06375689aeea817e825bce89d0d872f3f70"
+      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.14/ripsaw-v0.5.14-linux-amd64.tar.gz"
+      sha256 "a3625f4c6c017bd7c04d0c2cd908ef118f6c5eb620c9a00aff9f221b5fe891bb"
     end
   end
 

@@ -1,6 +1,6 @@
 cask "ripsaw-app" do
-  version "0.5.13"
-  sha256 "800bf6215f46066488fb8ea298d68c9100b46ababac7337cb69c50a4008826c9"
+  version "0.5.14"
+  sha256 "d0a8a0b02119c0280d778aaddc8e5f3785947aace1a40c63790d53e93e72af0f"
 
   url "https://github.com/shreeve/ripsaw/releases/download/v#{version}/Ripsaw.dmg"
   name "Ripsaw"
