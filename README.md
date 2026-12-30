@@ -40,6 +40,18 @@ brew install shreeve/tap/git-enc
 
 More info: https://github.com/shreeve/git-enc
 
+### ripsaw
+
+A shared CPU budget for builds, tests and AI coding agents: many sessions queue for one machine's CPUs instead of overloading it. macOS and Linux. Installs the `ripsaw` command, not the Mac app.
+
+```bash
+brew install shreeve/tap/ripsaw
+```
+
+Update it with `brew upgrade ripsaw`.
+
+More info: https://github.com/shreeve/ripsaw
+
 ## Casks
 
 ### Transfer
