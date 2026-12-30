@@ -6,7 +6,9 @@ min_macos=15.0
 keep='your settings and paired hosts'
 helper=lyte-helperd
 
-# make-app.sh writes the version into the bundle, so the tree has none to stamp.
+# make-app.sh writes the version into the bundle, so only the site has one to stamp.
+stamped=(website/dist)
+stamp() { VERSION="$version" website/build.sh >/dev/null; }   # it names the release and deploys on push
 build() {
     local app="$PWD/.build/release-app/Lyte.app"
     rm -rf "${app%/*}" && mkdir -p "${app%/*}" \
