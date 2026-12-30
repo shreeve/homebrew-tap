@@ -10,23 +10,23 @@ class Ripsaw < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.10/ripsaw-v0.5.10-osx-arm64.tar.gz"
-      sha256 "2a612b59db4957797556f785d5becbbe7b9b809774c0b4cac2c3e62738e4e9d5"
+      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.11/ripsaw-v0.5.11-osx-arm64.tar.gz"
+      sha256 "9c06357266d518337b73b03dd0775919405c1cf8229509414a3fa0328b95ff52"
     end
     on_intel do
-      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.10/ripsaw-v0.5.10-osx-amd64.tar.gz"
-      sha256 "8680577496cace98a7cd89aaf186893f043bc1b683df623df24a49faac6736cb"
+      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.11/ripsaw-v0.5.11-osx-amd64.tar.gz"
+      sha256 "a029782da48cba9b8d49a9fd6fc8ff447ec6c0c23c158594939c7ec13a3ace62"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.10/ripsaw-v0.5.10-linux-arm64.tar.gz"
-      sha256 "560ca36eb29636704608c61bb7d140c029919f6155a3a86148a845477ec08bec"
+      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.11/ripsaw-v0.5.11-linux-arm64.tar.gz"
+      sha256 "4e418d49be546e6536c57b6672dfcb77675e6dedb1381d9572584ed02a007ee5"
     end
     on_intel do
-      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.10/ripsaw-v0.5.10-linux-amd64.tar.gz"
-      sha256 "403f327ec031de17a0940b3249eb27db492dd39f4b67574386d38649d8ef113f"
+      url "https://github.com/shreeve/ripsaw/releases/download/v0.5.11/ripsaw-v0.5.11-linux-amd64.tar.gz"
+      sha256 "7c5c0e27869ef6d34d256ea5409b5b341cee843d46920b8cd07eb09cf24aad80"
     end
   end
 
@@ -40,7 +40,8 @@ class Ripsaw < Formula
     <<~EOS
       Update with `brew upgrade ripsaw`, not `ripsaw update`, so Homebrew keeps track of the file.
       A running pool keeps its release until it exits, normally after an idle minute.
-      The Mac dashboard is not part of this formula.
+      On a Mac, `brew install --cask shreeve/tap/ripsaw-app` brings the app and this command
+      together. Use one or the other.
       A Linux user service unit is in #{opt_pkgshare}/contrib/systemd.
     EOS
   end
