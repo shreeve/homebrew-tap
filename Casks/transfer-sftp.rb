@@ -1,8 +1,8 @@
 cask "transfer-sftp" do
-  version "2.0.0"
-  sha256 "d0520bf1be373f337fe5cae7da73b940e21d4a07a6ae2e807cd1330ffdca91b5"
+  version "2.1.0"
+  sha256 "a7b03bdac8179410545ec1c76eca803ff5984a703be7bba963f6ea563a2743c7"
 
-  url "https://github.com/shreeve/transfer/releases/download/v#{version}/Transfer-#{version}.zip"
+  url "https://github.com/shreeve/transfer/releases/download/v#{version}/Transfer.dmg"
   name "Transfer"
   desc "SFTP file browser that rides the system's ssh"
   homepage "https://github.com/shreeve/transfer"
