@@ -1,0 +1,40 @@
+# Releasing the Mac apps
+
+One script releases every app, so they all install and update the same way:
+
+| | Every app |
+| --- | --- |
+| Install | `curl -fsSL …/main/install.sh \| bash`, or `brew install --cask shreeve/tap/<cask>`, or open `<App>.dmg` |
+| Update | by itself with Sparkle, checking once a day; **Check for Updates…** checks now |
+| Files in a release | `<App>.dmg`, signed, notarized and stapled, and `appcast.xml`, the update feed |
+| Update key | its own, in the login keychain under the app's name |
+
+| Piece | Does |
+| --- | --- |
+| `release/release` | Builds, signs, notarizes, publishes, and updates the cask |
+| `release/apps/<app>.sh` | What differs: names, the lowest macOS, how to build and where the version goes |
+| `release/install.sh.in` | The installer. Each app's repository holds a rendered copy, and a release refuses one that differs |
+
+## Cutting a release
+
+In the app's repository, write the version's section in `CHANGELOG.md` under `## X.Y.Z — <date>` and commit it on `main`. Then, from this repository:
+
+```bash
+release/release transfer X.Y.Z --notes      # the release notes it would publish
+release/release transfer X.Y.Z --dry-run    # everything but publishing; look in .release/X.Y.Z of the app
+release/release transfer X.Y.Z              # the release
+```
+
+Commits on `main` that are not pushed yet go out with the tag. That way an `install.sh` or a website that names new files never appears before the files do.
+
+If a step fails, the app's repository is put back as it was. If the release is out and only the cask failed, run `release/release <app> X.Y.Z --cask`.
+
+After changing `install.sh.in`, render it into each app: `release/release <app> --installer > <app>/install.sh`.
+
+## One-time setup on a Mac
+
+- **Developer ID.** `security find-identity -v -p codesigning` must list `Developer ID Application: Steve Shreeve (SD6N7Z8P9P)`. Import the `.p12` to move it to another Mac.
+- **Notarization.** `xcrun notarytool store-credentials notary-tool`, with the Apple Account, an app-specific password and team `SD6N7Z8P9P`.
+- **Update keys.** Import each app's private key once with Sparkle's `generate_keys --account <app> -f <file>`, and check it with `-p`. It must equal the app's `SUPublicEDKey`; the script checks.
+
+Keep every private key in a password manager, never in a repository. An installed app trusts only the key it shipped with. To change a key, keep the same Developer ID in that release: Sparkle allows one of the two to change at a time.
