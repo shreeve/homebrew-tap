@@ -35,9 +35,11 @@ config="$tap/release/apps/$app_id.sh"
 [[ "$app_id" =~ ^[a-z]+$ && -f "$config" ]] || fail "no app named $app_id; there are: $(cd "$tap/release/apps" && ls ./*.sh | sed 's|./||; s|\.sh$||' | tr '\n' ' ')"
 
 # Defaults that most apps share. A config may override any of them.
-tag_prefix=v changelog=CHANGELOG.md installer=install.sh subdir=. key="$app_id" after=""
+tag_prefix=v changelog=CHANGELOG.md installer=install.sh subdir=. key="$app_id" command_path="" feed_key="" after=""
 stamp() { :; }           # write $version into the tree
 stamped=()               # the files and folders it writes, relative to the app's folder
+# command_path is the command-line tool inside the app, which the installer links. feed_key also
+# signs the feed itself, for an app whose earlier releases refuse a feed their old key did not sign.
 # shellcheck source=/dev/null
 source "$config"         # name repo checkout cask min_macos keep; build, public_key, sparkle_bin
 root="$code/$checkout/$subdir"
@@ -47,7 +49,11 @@ cd "$root"
 render_installer() {
     local where="$repo/main/$installer"
     [ "$subdir" = . ] || where="$repo/main/$subdir/$installer"
-    sed -e "s|@NAME@|$name|g" -e "s|@REPO@|$repo|g" -e "s|@WHERE@|$where|g" -e "s|@MIN@|$min_macos|g" \
+    # Lines between #@command and #@end are only for an app that has a command.
+    local command_lines='/^ *#@/d'
+    [ -n "$command_path" ] || command_lines='/^ *#@command/,/^ *#@end/d'
+    sed -e "$command_lines" -e "s|@COMMAND_PATH@|$command_path|g" -e "s|@COMMAND@|${command_path##*/}|g" \
+        -e "s|@NAME@|$name|g" -e "s|@REPO@|$repo|g" -e "s|@WHERE@|$where|g" -e "s|@MIN@|$min_macos|g" \
         -e "s|@KEEP@|$keep|g" -e "s|@DMG@|$installer_dmg|g" "$tap/release/install.sh.in"
 }
 installer_dmg="${installer_dmg:-https://github.com/$repo/releases/latest/download/$name.dmg}"
@@ -141,7 +147,7 @@ if [ "$mode" = publish ]; then
 fi
 # Sparkle offers an update only when its CFBundleVersion is higher than the installed one's.
 latest=""
-for existing in $(git tag -l "$tag_prefix[0-9]*"); do
+for existing in $(git tag -l "${tag_prefix}[0-9]*"); do
     existing="${existing#"$tag_prefix"}"
     [[ "$existing" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
     if [ -z "$latest" ] || higher "$existing" "$latest"; then latest="$existing"; fi
@@ -158,7 +164,7 @@ for problem in ${problems[@]+"${problems[@]}"}; do
     if [ "$mode" = publish ]; then fail "$problem"; else warn "$problem"; fi
 done
 
-security find-identity -v -p codesigning | grep -qF "\"$identity\"" || fail "the keychain has no signing identity \"$identity\""
+grep -qF "\"$identity\"" <<<"$(security find-identity -v -p codesigning)" || fail "the keychain has no signing identity \"$identity\""
 xcrun notarytool history --keychain-profile "$profile" >/dev/null 2>&1 \
     || fail "notarytool cannot sign in with keychain profile \"$profile\"; see release/README.md"
 
@@ -184,15 +190,18 @@ stage=stamped
 undo() {
     local status=$? file
     case "$stage" in
-        stamped | drafted | committed)
-            if [ "$stage" != stamped ]; then
+        committed | drafted)
+            if [ "$stage" = drafted ]; then
                 gh release delete "$tag" --repo "$repo" --yes >/dev/null 2>&1 \
                     || echo "error: if a draft release $tag exists, delete it: gh release delete $tag --repo $repo" >&2
-            fi
-            if [ "$stage" = committed ]; then
                 git tag -d "$tag" >/dev/null 2>&1 || true
-                git reset -q --keep "$start" || echo "error: could not undo the commit \"$name $version\"" >&2
             fi
+            # Only this run's own commit goes. Work committed on top of it meanwhile stays.
+            if [ "$(git rev-parse HEAD)" != "$commit" ] || ! git reset -q --keep "$start"; then
+                echo "error: could not undo the commit \"$name $version\" ($commit)" >&2
+            fi
+            ;;
+        stamped)
             for file in ${stamped[@]+"${stamped[@]}"}; do rm -rf "$file"; ditto "$backup/$file" "$file"; done
             ;;
         pushed)
@@ -219,14 +228,28 @@ notarize() {
     fail "notarization of $(basename "$1") came back ${status:-without a status}"
 }
 
+# The version is committed before the build, so an app that records its commit names the one that
+# gets the tag. Nothing is pushed until everything below has passed.
 say "Building $name $version"
 stamp
+commit="$start"
+if [ "$mode" = publish ]; then
+    if [ ${#stamped[@]} -gt 0 ] && [ -n "$(git status --porcelain -- "${stamped[@]}")" ]; then
+        git add -A -- "${stamped[@]}"
+        git commit -q -m "$name $version" -- "${stamped[@]}"
+    fi
+    commit=$(git rev-parse HEAD)
+    stage=committed
+fi
 app=$(build)
 info="$app/Contents/Info.plist"
 [ "$(basename "$app")" = "$name.app" ] || fail "the build made $app, not $name.app"
 [ "$(plutil -extract CFBundleShortVersionString raw "$info")" = "$version" ] || fail "the bundle does not say $version"
 [ "$(plutil -extract SUPublicEDKey raw "$info" 2>/dev/null)" = "$expected" ] || fail "the bundle trusts another update key"
 [ "$(plutil -extract SUEnableAutomaticChecks raw "$info" 2>/dev/null)" = true ] || fail "the bundle does not check for updates by itself"
+# Sparkle does not start with only some of these set, and with all of them a change of key strands
+# every installed copy, so no app sets them.
+! grep -q '"SURequire' <<<"$(plutil -p "$info")" || fail "the bundle has an SURequire… setting, which no app uses"
 [ "$(plutil -extract LSMinimumSystemVersion raw "$info")" = "$min_macos" ] || fail "the bundle's LSMinimumSystemVersion is not $min_macos"
 
 say "Notarizing the app (usually a few minutes)"
@@ -266,8 +289,13 @@ signature=$(read_feed "enclosure/@*[local-name()='edSignature']")
 "$bin/sign_update" --account "$key" --verify "$dmg" "$signature" || fail "the feed's signature does not match $name.dmg"
 [ "$(read_feed "*[local-name()='shortVersionString']")" = "$version" ] || fail "the feed does not offer $version"
 [ -z "$section" ] || [ -n "$(read_feed description)" ] || fail "the feed carries no release notes"
-# An app that required signed feeds in an earlier release needs one signed with its old key.
-if [ -n "${feed_key:-}" ]; then
+# Earlier releases of an app with a feed_key also want its identifier in the feed, which
+# generate_appcast adds only for an app that requires signed feeds.
+if [ -n "$feed_key" ]; then
+    bundle_id=$(plutil -extract CFBundleIdentifier raw "$info")
+    ID="$bundle_id" perl -0pi -e 's|(<channel>\s*<title>[^<]*</title>)|$1\n        <sparkle:bundleIdentifier>$ENV{ID}</sparkle:bundleIdentifier>|' "$feed"
+    [ "$(xmllint --nonet --xpath "string(/rss/channel/*[local-name()='bundleIdentifier'])" "$feed")" = "$bundle_id" ] \
+        || fail "the feed does not name $bundle_id"
     "$bin/sign_update" --account "$feed_key" "$feed"
     "$bin/sign_update" --account "$feed_key" --verify "$feed" || fail "the feed's own signature is wrong"
 fi
@@ -282,13 +310,8 @@ fi
 # arrives on GitHub with the push, and publishing uses it.
 stage=drafted
 gh release create "$tag" "$dmg" "$feed" --repo "$repo" --title "$name $version" --notes-file "$out/notes.md" --draft >/dev/null
-stage=committed
-if [ ${#stamped[@]} -gt 0 ] && ! git diff --quiet -- "${stamped[@]}"; then
-    git add -A -- "${stamped[@]}"
-    git commit -q -m "$name $version" -- "${stamped[@]}"
-fi
-git tag "$tag"
-git push -q --atomic origin main "$tag"
+git tag "$tag" "$commit"
+git push -q --atomic origin "$commit:refs/heads/main" "$tag"
 stage=pushed
 gh release edit "$tag" --repo "$repo" --draft=false --latest --verify-tag >/dev/null
 stage=published

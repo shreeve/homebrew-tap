@@ -16,6 +16,11 @@
 # another folder (... | DEST=dir bash). DMG_URL installs another disk image, for tests; it must
 # pass the same checks.
 #
+#@command
+# The app brings the `@COMMAND@` command, which is linked into ~/.local/bin unless Homebrew has
+# linked it already. BIN names another folder for the link.
+#
+#@end
 # Shared by all the apps: https://github.com/shreeve/homebrew-tap/tree/main/release. Change it
 # there, not here.
 
@@ -35,6 +40,36 @@ not_running() {
     ! pgrep -f "^$1/Contents/" >/dev/null 2>&1 || fail "$name is open; quit it and run this again. Nothing was changed"
 }
 
+#@command
+command='@COMMAND@'
+link="${BIN:-$HOME/.local/bin}/$command"
+
+# Links the command of the app at $1. A file or a link there that is not this app's stays.
+link_command() {
+    local target="$1/@COMMAND_PATH@" found
+    found=$(command -v "$command" || true)
+    [ -z "$found" ] || ! [ "$found" -ef "$target" ] || return 0
+    if [ -L "$link" ]; then
+        case "$(readlink "$link")" in
+            */"$name.app/@COMMAND_PATH@") ;;
+            *) info "$(tildify "$link") links to something else and was left alone"; return 0 ;;
+        esac
+    elif [ -e "$link" ]; then
+        info "$(tildify "$link") is another file and was left alone"
+        return 0
+    fi
+    if ! { mkdir -p "${link%/*}" && ln -sfn "$target" "$link"; } 2>/dev/null; then
+        info "The $command command could not be linked at $(tildify "$link")"
+        return 0
+    fi
+    info "The $command command is at $(tildify "$link")"
+    case ":$PATH:" in
+        *":${link%/*}:"*) ;;
+        *) info "Add $(tildify "${link%/*}") to your PATH to use it by name" ;;
+    esac
+}
+
+#@end
 uninstall() {
     local app removed=false
     if [ -n "${DEST:-}" ]; then set -- "$DEST"; else set -- /Applications "$HOME/Applications"; fi
@@ -42,6 +77,9 @@ uninstall() {
         app="$folder/$name.app"
         [ -d "$app" ] || continue
         not_running "$app"
+        #@command
+        if [ -L "$link" ] && [ "$link" -ef "$app/@COMMAND_PATH@" ]; then rm -f "$link"; fi
+        #@end
         rm -rf "$app" || fail "cannot remove $(tildify "$app")"
         printf '%s%s was removed from %s%s\n' "$green" "$name" "$(tildify "$folder")" "$off"
         removed=true
@@ -124,6 +162,9 @@ main() {
     /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$installed" >/dev/null 2>&1 || true
     printf '%s%s %s was installed in %s%s\n' "$green" "$name" \
         "$(plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info.plist")" "$(tildify "$dest")" "$off"
+    #@command
+    link_command "$installed"
+    #@end
     info "Open it with: open -a $name"
 }
 

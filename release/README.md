@@ -6,6 +6,7 @@ One script releases every app, so they all install and update the same way:
 | --- | --- |
 | Install | `curl -fsSL …/main/install.sh \| bash`, or `brew install --cask shreeve/tap/<cask>`, or open `<App>.dmg` |
 | Update | by itself with Sparkle, checking once a day; **Check for Updates…** checks now |
+| Command | an app that brings one has it linked by Homebrew, or into `~/.local/bin` by the installer |
 | Files in a release | `<App>.dmg`, signed, notarized and stapled, and `appcast.xml`, the update feed |
 | Update key | its own, in the login keychain under the app's name |
 
@@ -17,7 +18,7 @@ One script releases every app, so they all install and update the same way:
 
 ## Cutting a release
 
-In the app's repository, write the version's section in `CHANGELOG.md` under `## X.Y.Z — <date>` and commit it on `main`. Then, from this repository:
+In the app's repository, write the version's section in `CHANGELOG.md` under its `## X.Y.Z` heading, with the date, and commit it on `main`. The script sets the version itself. Then, from this repository:
 
 ```bash
 release/release transfer X.Y.Z --notes      # the release notes it would publish
