@@ -1,6 +1,6 @@
 cask "lyte" do
-  version "0.7.2"
-  sha256 "021707b96d0b5c8a94eaac87be065871cc3b00aab75720c0cd5c9414a0ed1ec1"
+  version "0.7.3"
+  sha256 "115cc0e6000f7ca0558fbeefa7d91259aaf3172c17d389730bbb971b72074321"
 
   url "https://github.com/shreeve/lyte/releases/download/v#{version}/Lyte.dmg"
   name "Lyte"
